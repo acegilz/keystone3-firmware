@@ -64,6 +64,12 @@ void GetMasterFingerPrint(uint8_t *mfp);
 
 bool PassphraseExist(uint8_t accountIndex);
 
+// Persistent passphrase storage functions
+int32_t SavePassphrasePersistent(uint8_t accountIndex, const char *passphrase, const char *password);
+int32_t LoadPassphrasePersistent(uint8_t accountIndex, const char *password);
+int32_t ClearPassphrasePersistent(uint8_t accountIndex);
+bool HasPersistentPassphrase(uint8_t accountIndex);
+
 #ifndef BUILD_PRODUCTION
 void KeyStoreTest(int argc, char *argv[]);
 #endif

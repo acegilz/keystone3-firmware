@@ -12,14 +12,15 @@
 #define PAGE_INDEX_ENTROPY_OR_TON_ENTROPY_H32       1
 #define PAGE_INDEX_SEED_H32                         2
 #define PAGE_INDEX_SEED_L32                         3
-//page 4/5 reserved
+//page 4/5 - page 5 now used for passphrase IV
 #define PAGE_INDEX_SLIP39_EMS_OR_TON_ENTROPY_L32    4
-#define PAGE_INDEX_RESERVED                         5
+#define PAGE_INDEX_PASSPHRASE_IV                    5
 #define PAGE_INDEX_HMAC                             6
 #define PAGE_INDEX_KEY_PIECE                        7
 #define PAGE_INDEX_PASSWORD_HASH                    8
 #define PAGE_INDEX_PARAM                            9
 #define PAGE_INDEX_MULTISIG_CONFIG_HASH             10
+#define PAGE_INDEX_PASSPHRASE_DATA                  11  // Encrypted passphrase storage
 //page 76~85 encrypted password
 #define PAGE_PF_ENCRYPTED_PASSWORD                  72
 #define PAGE_PF_AES_KEY                             82

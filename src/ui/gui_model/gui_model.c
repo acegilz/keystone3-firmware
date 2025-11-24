@@ -965,6 +965,19 @@ static int32_t ModelWritePassphrase(const void *inData, uint32_t inDataLen)
     } else {
         ret = SetPassphrase(GetCurrentAccountIndex(), SecretCacheGetPassphrase(), SecretCacheGetPassword());
         if (ret == SUCCESS_CODE) {
+            // Save passphrase persistently if remember flag is enabled
+            if (GetRememberPassphrase()) {
+                const char *passphrase = SecretCacheGetPassphrase();
+                if (passphrase != NULL && strnlen_s(passphrase, PASSPHRASE_MAX_LEN) > 0) {
+                    int32_t saveRet = SavePassphrasePersistent(GetCurrentAccountIndex(), passphrase, SecretCacheGetPassword());
+                    if (saveRet != SUCCESS_CODE) {
+                        printf("Failed to save passphrase persistently: %d\r\n", saveRet);
+                    }
+                } else {
+                    // Empty passphrase - clear persistent storage
+                    ClearPassphrasePersistent(GetCurrentAccountIndex());
+                }
+            }
             GuiApiEmitSignal(SIG_SETTING_WRITE_PASSPHRASE_PASS, NULL, 0);
             ClearSecretCache();
         } else {
@@ -1063,6 +1076,19 @@ static void ModelVerifyPassSuccess(uint16_t *param)
             AccountPublicInfoSwitch(GetCurrentAccountIndex(), SecretCacheGetPassword(), false);
         }
 #endif
+        // Save passphrase persistently if remember flag is enabled
+        if (ret == SUCCESS_CODE && GetRememberPassphrase()) {
+            const char *passphrase = SecretCacheGetPassphrase();
+            if (passphrase != NULL && strnlen_s(passphrase, PASSPHRASE_MAX_LEN) > 0) {
+                int32_t saveRet = SavePassphrasePersistent(GetCurrentAccountIndex(), passphrase, SecretCacheGetPassword());
+                if (saveRet != SUCCESS_CODE) {
+                    printf("Failed to save passphrase persistently: %d\r\n", saveRet);
+                }
+            } else {
+                // Empty passphrase - clear persistent storage
+                ClearPassphrasePersistent(GetCurrentAccountIndex());
+            }
+        }
         SetPageLockScreen(true);
         if (ret == SUCCESS_CODE) {
             GuiApiEmitSignal(SIG_SETTING_WRITE_PASSPHRASE_PASS, NULL, 0);

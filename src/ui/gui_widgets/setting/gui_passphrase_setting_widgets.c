@@ -34,11 +34,14 @@ typedef struct PassphraseWidget {
 static PassphraseWidget_t g_passphraseWidget;
 
 static void PassphraseQuickAccessHandler(lv_event_t *e);
+static void RememberPassphraseHandler(lv_event_t *e);
 static void SetKeyboardTaHandler(lv_event_t *e);
 static void UpdatePassPhraseHandler(lv_event_t *e);
 static void UpdatePassphraseQuickAccess(lv_event_t *e);
+static void UpdateRememberPassphrase(lv_event_t *e);
 
 static lv_obj_t *g_passphraseQuickAccessSwitch = NULL;
+static lv_obj_t *g_rememberPassphraseSwitch = NULL;
 static KeyBoard_t *g_setPassPhraseKb = NULL;         // setting keyboard
 static bool g_needVerify = false;
 
@@ -101,6 +104,42 @@ void GuiWalletPassphrase(lv_obj_t *parent)
     table[2].position.y = -24;
     button = GuiCreateButton(parent, 456, height, table, NUMBER_OF_ARRAYS(table), PassphraseQuickAccessHandler, NULL);
     lv_obj_align(button, LV_ALIGN_DEFAULT, 12, 254 - GUI_MAIN_AREA_OFFSET);
+
+    // Remember Passphrase toggle
+    uint16_t rememberHeight = 60;
+    g_rememberPassphraseSwitch = lv_switch_create(parent);
+    lv_obj_set_style_bg_color(g_rememberPassphraseSwitch, ORANGE_COLOR, LV_STATE_CHECKED | LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(g_rememberPassphraseSwitch, WHITE_COLOR, LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(g_rememberPassphraseSwitch, LV_OPA_30, LV_PART_MAIN);
+    if (GetRememberPassphrase()) {
+        lv_obj_add_state(g_rememberPassphraseSwitch, LV_STATE_CHECKED);
+    } else {
+        lv_obj_clear_state(g_rememberPassphraseSwitch, LV_STATE_CHECKED);
+    }
+    lv_obj_clear_flag(g_rememberPassphraseSwitch, LV_OBJ_FLAG_CLICKABLE);
+    label = GuiCreateTextLabel(parent, _("Remember Passphrase"));
+    lv_obj_set_width(label, 336);
+    lv_obj_refr_size(label);
+    rememberHeight += lv_obj_get_self_height(label);
+    lv_obj_t *rememberDescLabel = GuiCreateIllustrateLabel(parent, _("Store passphrase securely. Auto-loads on login (max 31 chars)."));
+    lv_obj_set_width(rememberDescLabel, 336);
+    lv_obj_refr_size(rememberDescLabel);
+    rememberHeight += lv_obj_get_self_height(rememberDescLabel);
+    lv_obj_set_style_text_opa(rememberDescLabel, LV_OPA_60, LV_PART_MAIN);
+    table[0].obj = label;
+    table[0].align = LV_ALIGN_DEFAULT;
+    table[0].position.x = 24;
+    table[0].position.y = 24;
+    table[1].obj = g_rememberPassphraseSwitch;
+    table[1].align = LV_ALIGN_DEFAULT;
+    table[1].position.x = 376;
+    table[1].position.y = 24;
+    table[2].obj = rememberDescLabel;
+    table[2].align = LV_ALIGN_BOTTOM_LEFT;
+    table[2].position.x = 24;
+    table[2].position.y = -24;
+    button = GuiCreateButton(parent, 456, rememberHeight, table, NUMBER_OF_ARRAYS(table), RememberPassphraseHandler, NULL);
+    lv_obj_align(button, LV_ALIGN_DEFAULT, 12, 254 + height + 16 - GUI_MAIN_AREA_OFFSET);
 }
 
 void GuiWalletPassphraseEnter(lv_obj_t *parent, bool needVerify)
@@ -241,6 +280,39 @@ static void PassphraseQuickAccessHandler(lv_event_t *e)
     bool en = lv_obj_has_state(switchBox, LV_STATE_CHECKED);
     UpdatePassphraseQuickAccess(e);
     SetPassphraseQuickAccess(!en);
+}
+
+static void UpdateRememberPassphrase(lv_event_t *e)
+{
+    lv_obj_t *switchBox = g_rememberPassphraseSwitch;
+    bool en = lv_obj_has_state(switchBox, LV_STATE_CHECKED);
+    if (en) {
+        lv_obj_clear_state(switchBox, LV_STATE_CHECKED);
+    } else {
+        lv_obj_add_state(switchBox, LV_STATE_CHECKED);
+    }
+    lv_event_send(switchBox, LV_EVENT_VALUE_CHANGED, NULL);
+}
+
+static void RememberPassphraseHandler(lv_event_t *e)
+{
+    lv_obj_t *switchBox = g_rememberPassphraseSwitch;
+    bool en = lv_obj_has_state(switchBox, LV_STATE_CHECKED);
+    UpdateRememberPassphrase(e);
+    SetRememberPassphrase(!en);
+
+    // If disabling remember, clear the persistent storage
+    if (en) {
+        ClearPassphrasePersistent(GetCurrentAccountIndex());
+    }
+    // If enabling remember and passphrase exists, save it
+    else if (PassphraseExist(GetCurrentAccountIndex())) {
+        const char *passphrase = GetPassphrase(GetCurrentAccountIndex());
+        if (passphrase != NULL && strnlen_s(passphrase, PASSPHRASE_MAX_LEN) > 0) {
+            // Need password to save - will be done when passphrase is next set
+            // For now, just show a message that it will take effect on next passphrase entry
+        }
+    }
 }
 
 bool GuiPassphraseQuickAccess(void)

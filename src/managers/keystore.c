@@ -430,6 +430,174 @@ char *GetPassphrase(uint8_t accountIndex)
     return g_passphraseInfo[accountIndex].passphrase;
 }
 
+// Persistent passphrase storage structure (stored in SE page 5)
+// Byte 0-15: IV for AES encryption
+// Byte 16: Passphrase length (0 = no persistent passphrase)
+// Byte 17-31: Reserved
+#define PERSISTENT_PASSPHRASE_MAX_LEN   31  // Max passphrase length for persistent storage
+
+/// @brief Save passphrase to persistent storage (encrypted in SE).
+/// Supports passphrases up to 31 characters.
+/// @param[in] accountIndex Account index, 0~2.
+/// @param[in] passphrase Passphrase string to save.
+/// @param[in] password Password for encryption.
+/// @return err code.
+int32_t SavePassphrasePersistent(uint8_t accountIndex, const char *passphrase, const char *password)
+{
+    int32_t ret;
+    uint8_t ivPage[32] = {0};
+    uint8_t dataPage[32] = {0};
+    uint8_t aesKey[32];
+    uint8_t passphraseLen;
+    AES256_CBC_ctx ctx;
+
+    ASSERT(accountIndex <= 2);
+
+    passphraseLen = strnlen_s(passphrase, PASSPHRASE_MAX_LEN);
+
+    // Check if passphrase is too long for persistent storage
+    if (passphraseLen > PERSISTENT_PASSPHRASE_MAX_LEN) {
+        printf("Passphrase too long for persistent storage (max %d chars)\r\n", PERSISTENT_PASSPHRASE_MAX_LEN);
+        return ERR_GENERAL_FAIL;
+    }
+
+    do {
+        // Generate IV from TRNG
+        TrngGet(ivPage, 16);
+
+        // Store passphrase length in byte 16
+        ivPage[16] = passphraseLen;
+
+        // Derive AES key from password
+        HashWithSalt(aesKey, (const uint8_t *)password, strnlen_s(password, PASSWORD_MAX_LEN), "passphrase_aes_key");
+
+        // Prepare data to encrypt (pad with zeros if needed)
+        memset_s(dataPage, sizeof(dataPage), 0, sizeof(dataPage));
+        if (passphraseLen > 0) {
+            memcpy_s(dataPage, sizeof(dataPage), passphrase, passphraseLen);
+        }
+
+        // Encrypt passphrase
+        AES256_CBC_init(&ctx, aesKey, ivPage);
+        AES256_CBC_encrypt(&ctx, 2, dataPage, dataPage);  // Encrypt 32 bytes (2 blocks)
+
+        // Write IV page (includes length)
+        ret = SE_HmacEncryptWrite(ivPage, accountIndex * PAGE_NUM_PER_ACCOUNT + PAGE_INDEX_PASSPHRASE_IV);
+        CHECK_ERRCODE_BREAK("write passphrase iv", ret);
+
+        // Write encrypted data page
+        ret = SE_HmacEncryptWrite(dataPage, accountIndex * PAGE_NUM_PER_ACCOUNT + PAGE_INDEX_PASSPHRASE_DATA);
+        CHECK_ERRCODE_BREAK("write passphrase data", ret);
+
+    } while (0);
+
+    CLEAR_ARRAY(aesKey);
+    CLEAR_ARRAY(dataPage);
+    CLEAR_OBJECT(ctx);
+
+    return ret;
+}
+
+/// @brief Load passphrase from persistent storage and populate g_passphraseInfo.
+/// @param[in] accountIndex Account index, 0~2.
+/// @param[in] password Password for decryption.
+/// @return err code.
+int32_t LoadPassphrasePersistent(uint8_t accountIndex, const char *password)
+{
+    int32_t ret;
+    uint8_t ivPage[32] = {0};
+    uint8_t dataPage[32] = {0};
+    uint8_t decrypted[32] = {0};
+    uint8_t aesKey[32];
+    uint8_t passphraseLen;
+    AES256_CBC_ctx ctx;
+
+    ASSERT(accountIndex <= 2);
+
+    do {
+        // Read IV page
+        ret = SE_HmacEncryptRead(ivPage, accountIndex * PAGE_NUM_PER_ACCOUNT + PAGE_INDEX_PASSPHRASE_IV);
+        CHECK_ERRCODE_BREAK("read passphrase iv", ret);
+
+        // Get passphrase length from byte 16
+        passphraseLen = ivPage[16];
+
+        // Check if there's a stored passphrase
+        if (passphraseLen == 0 || passphraseLen > PERSISTENT_PASSPHRASE_MAX_LEN) {
+            ret = ERR_GENERAL_FAIL;
+            break;
+        }
+
+        // Read encrypted data page
+        ret = SE_HmacEncryptRead(dataPage, accountIndex * PAGE_NUM_PER_ACCOUNT + PAGE_INDEX_PASSPHRASE_DATA);
+        CHECK_ERRCODE_BREAK("read passphrase data", ret);
+
+        // Derive AES key from password
+        HashWithSalt(aesKey, (const uint8_t *)password, strnlen_s(password, PASSWORD_MAX_LEN), "passphrase_aes_key");
+
+        // Decrypt passphrase
+        AES256_CBC_init(&ctx, aesKey, ivPage);
+        AES256_CBC_decrypt(&ctx, 2, decrypted, dataPage);  // Decrypt 32 bytes (2 blocks)
+
+        // Now we need to set this passphrase using SetPassphrase to properly initialize mfp etc.
+        // But SetPassphrase requires password, so we call it directly
+        ret = SetPassphrase(accountIndex, (const char *)decrypted, password);
+        CHECK_ERRCODE_BREAK("set passphrase from persistent", ret);
+
+    } while (0);
+
+    CLEAR_ARRAY(aesKey);
+    CLEAR_ARRAY(dataPage);
+    CLEAR_ARRAY(decrypted);
+    CLEAR_OBJECT(ctx);
+
+    return ret;
+}
+
+/// @brief Clear persistent passphrase storage.
+/// @param[in] accountIndex Account index, 0~2.
+/// @return err code.
+int32_t ClearPassphrasePersistent(uint8_t accountIndex)
+{
+    int32_t ret;
+    uint8_t zeroPage[32] = {0};
+
+    ASSERT(accountIndex <= 2);
+
+    // Clear IV page (setting length to 0)
+    ret = SE_HmacEncryptWrite(zeroPage, accountIndex * PAGE_NUM_PER_ACCOUNT + PAGE_INDEX_PASSPHRASE_IV);
+    if (ret != SUCCESS_CODE) {
+        return ret;
+    }
+
+    // Clear data page
+    ret = SE_HmacEncryptWrite(zeroPage, accountIndex * PAGE_NUM_PER_ACCOUNT + PAGE_INDEX_PASSPHRASE_DATA);
+
+    return ret;
+}
+
+/// @brief Check if there's a persistent passphrase stored for the account.
+/// @param[in] accountIndex Account index, 0~2.
+/// @return true if persistent passphrase exists.
+bool HasPersistentPassphrase(uint8_t accountIndex)
+{
+    uint8_t ivPage[32] = {0};
+    int32_t ret;
+
+    if (accountIndex > 2) {
+        return false;
+    }
+
+    ret = SE_HmacEncryptRead(ivPage, accountIndex * PAGE_NUM_PER_ACCOUNT + PAGE_INDEX_PASSPHRASE_IV);
+    if (ret != SUCCESS_CODE) {
+        return false;
+    }
+
+    // Check passphrase length in byte 16
+    uint8_t passphraseLen = ivPage[16];
+    return (passphraseLen > 0 && passphraseLen <= PERSISTENT_PASSPHRASE_MAX_LEN);
+}
+
 /// @brief Save account secret, including entropy/seed/reservedData.
 /// @param[in] accountIndex Account index, 0~2.
 /// @param[in] accountSecret Account secret data.

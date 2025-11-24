@@ -34,10 +34,10 @@ typedef struct {
     uint8_t passphraseQuickAccess   : 1;
     uint8_t passphraseMark          : 1;    //true if Passphrase set, non-volatile storage.
     uint8_t isTon                   : 1;    //true if TON wallet.
-    //still remain 3 bits for flags.
+    uint8_t rememberPassphrase      : 1;    //true if passphrase should be stored persistently.
+    //still remain 2 bits for flags.
     //uint8_t flag1                  : 1;
     //uint8_t flag2                  : 1;
-    //uint8_t flag3                  : 1;
     uint8_t slip39Id[2];                    //slip39 Idrandom identifier.
     uint8_t mfp[4];
     uint8_t slip39IeEb[1];                  //slip39 Iteration exponent together with Extendabla backup flag.
@@ -78,6 +78,8 @@ void SetCurrentAccountEntropyLen(uint8_t entropyLen);
 void SetPassphraseQuickAccess(bool exist);
 bool GetPassphraseQuickAccess(void);
 bool GetPassphraseMark(void);
+void SetRememberPassphrase(bool enable);
+bool GetRememberPassphrase(void);
 uint8_t GetWalletIconIndex(void);
 char *GetWalletName(void);
 void SetPassphraseMark(bool enable);

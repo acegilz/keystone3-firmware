@@ -236,6 +236,17 @@ int32_t VerifyPasswordAndLogin(uint8_t *accountIndex, const char *password)
 #ifdef CYPHERPUNK_VERSION
         ClearZcashUFVK();
 #endif
+        // Try to load persistent passphrase if remember flag is set
+        if (!PassphraseExist(g_currentAccountIndex) &&
+            GetRememberPassphrase() &&
+            HasPersistentPassphrase(g_currentAccountIndex)) {
+            printf("loading persistent passphrase\r\n");
+            int32_t loadRet = LoadPassphrasePersistent(g_currentAccountIndex, password);
+            if (loadRet != SUCCESS_CODE) {
+                printf("failed to load persistent passphrase: %d\r\n", loadRet);
+            }
+        }
+
         if (PassphraseExist(g_currentAccountIndex)) {
             //passphrase exist.
             printf("passphrase exist\r\n");
@@ -405,6 +416,21 @@ void SetPassphraseMark(bool enable)
 {
     g_currentAccountInfo.passphraseMark = enable ? 1 : 0;
     SaveCurrentAccountInfo();
+}
+
+/// @brief Set remember passphrase flag for the current account.
+/// @param[in] enable Remember passphrase enable.
+void SetRememberPassphrase(bool enable)
+{
+    g_currentAccountInfo.rememberPassphrase = enable ? 1 : 0;
+    SaveCurrentAccountInfo();
+}
+
+/// @brief Get remember passphrase flag for the current account.
+/// @return true if passphrase should be remembered.
+bool GetRememberPassphrase(void)
+{
+    return g_currentAccountInfo.rememberPassphrase != 0;
 }
 
 /// @brief Set wallet icon index for the current account.
