@@ -4,8 +4,8 @@
 #include "stdint.h"
 #include "stdbool.h"
 
-#define MAX_NUM_FINGERS                         (3)
-#define MAX_NUM_WALLETS                         (3)
+#define MAX_NUM_FINGERS                         (6)
+#define MAX_NUM_WALLETS                         (6)
 
 #define RCV_MSG_MAX_LEN                         (512)
 #define MAX_SEND_DATA_LENGTH                    (229)

@@ -605,7 +605,7 @@ void FingerManagerPrint(void)
 
 static void AddFingerManager(uint8_t index)
 {
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < MAX_NUM_WALLETS; i++) {
         if (i != GetCurrentAccountIndex()) {
             g_fpManager.signFlag[i] = false;
         }

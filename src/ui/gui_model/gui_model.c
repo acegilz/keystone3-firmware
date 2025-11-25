@@ -1039,7 +1039,7 @@ static void ModelVerifyPassSuccess(uint16_t *param)
     switch (*param) {
     case DEVICE_SETTING_ADD_WALLET:
         GetExistAccountNum(&walletAmount);
-        if (walletAmount == 3) {
+        if (walletAmount == 6) {
             GuiApiEmitSignal(SIG_SETTING_ADD_WALLET_AMOUNT_LIMIT, NULL, 0);
         } else {
             GuiEmitSignal(SIG_INIT_GET_ACCOUNT_NUMBER, &walletAmount, sizeof(walletAmount));
@@ -1203,7 +1203,7 @@ static int32_t ModeGetWalletDesc(const void *inData, uint32_t inDataLen)
     bool enable = IsPreviousLockScreenEnable();
     SetLockScreen(false);
     static WalletDesc_t wallet;
-    if (GetCurrentAccountIndex() > 2) {
+    if (GetCurrentAccountIndex() > 5) {
         SetLockScreen(enable);
         return SUCCESS_CODE;
     }

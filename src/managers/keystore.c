@@ -40,7 +40,7 @@
 #define KEYSTORE_PRINT_ARRAY(fmt, args...)
 #endif
 
-static PassphraseInfo_t g_passphraseInfo[3] = {0};
+static PassphraseInfo_t g_passphraseInfo[6] = {0};
 
 static int32_t SaveAccountSecret(uint8_t accountIndex, const AccountSecret_t *accountSecret, const char *password, bool newAccount);
 static int32_t LoadAccountSecret(uint8_t accountIndex, AccountSecret_t *accountSecret, const char *password);
@@ -91,7 +91,7 @@ int32_t GenerateEntropy(uint8_t *entropy, uint8_t entropyLen, const char *passwo
 }
 
 /// @brief Save a new entropy.
-/// @param[in] accountIndex Account index, 0~2.
+/// @param[in] accountIndex Account index, 0~5.
 /// @param[in] entropy Entropy to be saved.
 /// @param[in] entropyLen
 /// @param[in] password Password string.
@@ -103,7 +103,7 @@ int32_t SaveNewBip39Entropy(uint8_t accountIndex, const uint8_t *entropy, uint8_
     char *mnemonic = NULL;
     uint8_t passwordHash[32];
 
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
     do {
         ret = CheckPasswordExisted(password, 255);
         CHECK_ERRCODE_BREAK("check repeat password", ret);
@@ -130,7 +130,7 @@ int32_t SaveNewBip39Entropy(uint8_t accountIndex, const uint8_t *entropy, uint8_
 }
 
 /// @brief Save a new slip39 entropy.
-/// @param[in] accountIndex Account index, 0~2.
+/// @param[in] accountIndex Account index, 0~5.
 /// @param[in] entropy Entropy to be saved.
 /// @param[in] entropyLen
 /// @param[in] password Password string.
@@ -143,7 +143,7 @@ int32_t SaveNewSlip39Entropy(uint8_t accountIndex, const uint8_t *ems, const uin
     AccountSecret_t accountSecret = {0};
     uint8_t passwordHash[32];
 
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
     do {
         ret = CheckPasswordExisted(password, 255);
         CHECK_ERRCODE_BREAK("check repeat password", ret);
@@ -167,7 +167,7 @@ int32_t SaveNewSlip39Entropy(uint8_t accountIndex, const uint8_t *ems, const uin
 }
 
 /// @brief Get entropy from SE by password.
-/// @param[in] accountIndex Account index, 0~2.
+/// @param[in] accountIndex Account index, 0~5.
 /// @param[out] entropy Entropy, ton entropy should be 64 bytes.
 /// @param[out] entropyLen
 /// @param[in] password Password string.
@@ -177,7 +177,7 @@ int32_t GetAccountEntropy(uint8_t accountIndex, uint8_t *entropy, uint8_t *entro
     int32_t ret;
     AccountSecret_t accountSecret;
 
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
     ret = LoadAccountSecret(accountIndex, &accountSecret, password);
     MnemonicType mnemonicType = GetMnemonicType();
     if (ret == SUCCESS_CODE) {
@@ -195,7 +195,7 @@ int32_t GetAccountEntropy(uint8_t accountIndex, uint8_t *entropy, uint8_t *entro
 }
 
 /// @brief Get seed from SE by password, if there is a passphrase before, set a passphrase seed.
-/// @param[in] accountIndex Account index, 0~2.
+/// @param[in] accountIndex Account index, 0~5.
 /// @param[out] seed Seed.
 /// @param[in] password Password string.
 /// @return err code.
@@ -206,7 +206,7 @@ int32_t GetAccountSeed(uint8_t accountIndex, uint8_t *seed, const char *password
     uint8_t tempSeed[SEED_LEN];
     uint32_t seedLen;
 
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
     do {
         ret = LoadAccountSecret(accountIndex, &accountSecret, password);
         CHECK_ERRCODE_BREAK("LoadAccountSecret", ret);
@@ -228,7 +228,7 @@ int32_t GetAccountSeed(uint8_t accountIndex, uint8_t *seed, const char *password
 }
 
 /// @brief Get slip39 ems from SE by password.
-/// @param[in] accountIndex Account index, 0~2.
+/// @param[in] accountIndex Account index, 0~5.
 /// @param[out] slip39Ems slip39Ems.
 /// @param[in] password Password string.
 /// @return err code.
@@ -237,7 +237,7 @@ int32_t GetAccountSlip39Ems(uint8_t accountIndex, uint8_t *slip39Ems, const char
     int32_t ret;
     AccountSecret_t accountSecret;
 
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
     ret = LoadAccountSecret(accountIndex, &accountSecret, password);
     if (ret == SUCCESS_CODE) {
         memcpy_s(slip39Ems, SLIP39_EMS_LEN, accountSecret.slip39EmsOrTonEntropyL32, SLIP39_EMS_LEN);
@@ -247,7 +247,7 @@ int32_t GetAccountSlip39Ems(uint8_t accountIndex, uint8_t *slip39Ems, const char
 }
 
 /// @brief Change password.
-/// @param[in] accountIndex Account index, 0~2.
+/// @param[in] accountIndex Account index, 0~5.
 /// @param[in] newPassword New password.
 /// @param[in] password Old password.
 /// @return err code.
@@ -257,7 +257,7 @@ int32_t ChangePassword(uint8_t accountIndex, const char *newPassword, const char
     AccountSecret_t accountSecret;
     uint8_t passwordHash[32];
 
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
     do {
         ret = CheckPasswordExisted(newPassword, accountIndex);
         CHECK_ERRCODE_BREAK("check repeat password", ret);
@@ -285,7 +285,7 @@ int32_t VerifyPassword(uint8_t *accountIndex, const char *password)
     return SimulatorVerifyPassword(accountIndex, password);
 #endif
 
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < 6; i++) {
         ret = SE_HmacEncryptRead(passwordHashStore, i * PAGE_NUM_PER_ACCOUNT + PAGE_INDEX_PASSWORD_HASH);
         CHECK_ERRCODE_BREAK("read password hash", ret);
         HashWithSalt(passwordHashClac, (const uint8_t *)password, strnlen_s(password, PASSWORD_MAX_LEN), "password hash");
@@ -336,7 +336,7 @@ int32_t SetPassphrase(uint8_t accountIndex, const char *passphrase, const char *
     int len = GetMnemonicType() == MNEMONIC_TYPE_BIP39 ? sizeof(seed) : GetCurrentAccountEntropyLen();
 
     ASSERT(strnlen_s(password, PASSWORD_MAX_LEN) >= 6);
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
     do {
         ret = GetPassphraseSeed(accountIndex, seed, passphrase, password);
         CHECK_ERRCODE_BREAK("GetPassphraseSeed", ret);
@@ -378,7 +378,7 @@ int32_t SetPassphrase(uint8_t accountIndex, const char *passphrase, const char *
 
 bool CheckPassphraseSame(uint8_t accountIndex, const char *passphrase)
 {
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
     return !strcmp(passphrase, g_passphraseInfo[accountIndex].passphrase);
 }
 
@@ -387,7 +387,7 @@ bool CheckPassphraseSame(uint8_t accountIndex, const char *passphrase)
 void GetMasterFingerPrint(uint8_t *mfp)
 {
     uint8_t accountIndex = GetCurrentAccountIndex();
-    if (accountIndex > 2) {
+    if (accountIndex > 5) {
         memset_s(mfp, 4, 0, 4);
     } else {
         if (PassphraseExist(accountIndex)) {
@@ -400,7 +400,7 @@ void GetMasterFingerPrint(uint8_t *mfp)
 
 void ClearAccountPassphrase(uint8_t accountIndex)
 {
-    if (accountIndex > 2) {
+    if (accountIndex > 5) {
         return;
     }
     memset_s(g_passphraseInfo[accountIndex].passphrase, sizeof(g_passphraseInfo[accountIndex].passphrase), 0, sizeof(g_passphraseInfo[accountIndex].passphrase));
@@ -413,7 +413,7 @@ void ClearAccountPassphrase(uint8_t accountIndex)
 /// @return true-exist, false-not exist.
 bool PassphraseExist(uint8_t accountIndex)
 {
-    if (accountIndex > 2) {
+    if (accountIndex > 5) {
         return false;
     }
 
@@ -423,7 +423,7 @@ bool PassphraseExist(uint8_t accountIndex)
 
 char *GetPassphrase(uint8_t accountIndex)
 {
-    if (accountIndex > 2) {
+    if (accountIndex > 5) {
         return false;
     }
 
@@ -431,7 +431,7 @@ char *GetPassphrase(uint8_t accountIndex)
 }
 
 /// @brief Save account secret, including entropy/seed/reservedData.
-/// @param[in] accountIndex Account index, 0~2.
+/// @param[in] accountIndex Account index, 0~5.
 /// @param[in] accountSecret Account secret data.
 /// @param[in] password Password string.
 /// @param[in] newAccount is new account.
@@ -446,7 +446,7 @@ static int32_t SaveAccountSecret(uint8_t accountIndex, const AccountSecret_t *ac
     AES256_CBC_ctx ctx;
     uint32_t seedLen;
 
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
     enKey = sha512Hash;
     authKey = sha512Hash + AES_KEY_LEN;
     iv = accountEncryptData;
@@ -540,7 +540,7 @@ static int32_t SaveAccountSecret(uint8_t accountIndex, const AccountSecret_t *ac
 }
 
 /// @brief Load account secret, including entropy/seed/reservedData.
-/// @param[in] accountIndex Account index, 0~2.
+/// @param[in] accountIndex Account index, 0~5.
 /// @param[out] accountSecret Account secret data.
 /// @param[in] password Password string.
 /// @return err code.
@@ -558,7 +558,7 @@ static int32_t LoadAccountSecret(uint8_t accountIndex, AccountSecret_t *accountS
     int32_t ret;
     AES256_CBC_ctx ctx;
 
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
     enKey = sha512Hash;
     authKey = sha512Hash + AES_KEY_LEN;
     iv = accountEncryptData;
@@ -655,7 +655,7 @@ static int32_t GetPassphraseSeed(uint8_t accountIndex, uint8_t *seed, const char
     uint8_t entropy[ENTROPY_MAX_LEN], entropyLen;
     int32_t ret;
     char *mnemonic = NULL;
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
     do {
         MnemonicType mnemonicType = GetMnemonicType();
         ASSERT(mnemonicType != MNEMONIC_TYPE_TON);
@@ -685,7 +685,7 @@ static int32_t GetPassphraseSeed(uint8_t accountIndex, uint8_t *seed, const char
 
 #ifdef WEB3_VERSION
 /// @brief Save a new ton mnemonic.
-/// @param[in] accountIndex Account index, 0~2.
+/// @param[in] accountIndex Account index, 0~5.
 /// @param[in] entropy Entropy to be saved.
 /// @param[in] entropyLen
 /// @param[in] password Password string.
@@ -698,7 +698,7 @@ int32_t SaveNewTonMnemonic(uint8_t accountIndex, const char *mnemonic, const cha
     uint8_t entropy[64] = {0};
     uint8_t seed[64] = {0};
 
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
     do {
         ret = CheckPasswordExisted(password, 255);
         CHECK_ERRCODE_BREAK("check repeat password", ret);
@@ -966,7 +966,7 @@ void KeyStoreTest(int argc, char *argv[])
         printf("wallet name=%s\r\n", GetWalletName());
         GetMasterFingerPrint(mfp);
         PrintArray("mfp", mfp, 4);
-        for (accountIndex = 0; accountIndex < 3; accountIndex++) {
+        for (accountIndex = 0; accountIndex < 6; accountIndex++) {
             GetAccountInfo(accountIndex, &accountInfo);
             PrintArray("accountInfo", (uint8_t *)&accountInfo, sizeof(AccountInfo_t));
         }
@@ -1010,7 +1010,7 @@ void KeyStoreTest(int argc, char *argv[])
         ret = SetPassphrase(GetCurrentAccountIndex(), argv[1], argv[2]);
         printf("SetPassphrase=%d\r\n", ret);
     } else if (strcmp(argv[0], "get_passphrase") == 0) {
-        for (accountIndex = 0; accountIndex < 3; accountIndex++) {
+        for (accountIndex = 0; accountIndex < 6; accountIndex++) {
             printf("accountIndex %d:\r\n", accountIndex);
             printf("passphrase=%s\r\n", g_passphraseInfo[accountIndex].passphrase);
             printf("mfp=0x%08X\r\n", *((uint32_t *)(g_passphraseInfo[accountIndex].mfp)));

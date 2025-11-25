@@ -28,8 +28,11 @@
 #define PAGE_WALLET1_PUB_KEY_HASH                   85
 #define PAGE_WALLET2_PUB_KEY_HASH                   86
 #define PAGE_WALLET3_PUB_KEY_HASH                   87
+#define PAGE_WALLET4_PUB_KEY_HASH                   88
+#define PAGE_WALLET5_PUB_KEY_HASH                   89
+#define PAGE_WALLET6_PUB_KEY_HASH                   90
 
-#define PAGE_PUBLIC_INFO                        88
+#define PAGE_PUBLIC_INFO                        91
 
 typedef struct {
     uint8_t auth;

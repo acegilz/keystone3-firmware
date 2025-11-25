@@ -46,7 +46,7 @@ static int32_t ReadCurrentAccountInfo(void)
     int32_t ret;
 
     accountIndex = GetCurrentAccountIndex();
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
     ret = SE_HmacEncryptRead(param, accountIndex * PAGE_NUM_PER_ACCOUNT + PAGE_INDEX_PARAM);
     if (ret == SUCCESS_CODE) {
         memcpy_s(&g_currentAccountInfo, sizeof(AccountInfo_t), pAccountInfo, sizeof(AccountInfo_t));
@@ -126,7 +126,7 @@ void SetMnemonicType(MnemonicType type)
 
 int32_t CreateNewAccount(uint8_t accountIndex, const uint8_t *entropy, uint8_t entropyLen, const char *password)
 {
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
     DestroyAccount(accountIndex);
     CLEAR_OBJECT(g_currentAccountInfo);
     g_currentAccountIndex = accountIndex;
@@ -148,7 +148,7 @@ int32_t CreateNewAccount(uint8_t accountIndex, const uint8_t *entropy, uint8_t e
 
 int32_t CreateNewSlip39Account(uint8_t accountIndex, const uint8_t *ems, const uint8_t *entropy, uint8_t entropyLen, const char *password, uint16_t id, bool eb, uint8_t ie)
 {
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
     DestroyAccount(accountIndex);
     CLEAR_OBJECT(g_currentAccountInfo);
     g_currentAccountIndex = accountIndex;
@@ -178,7 +178,7 @@ int32_t VerifyCurrentAccountPassword(const char *password)
 
     do {
         accountIndex = GetCurrentAccountIndex();
-        if (accountIndex > 2) {
+        if (accountIndex > 5) {
             ret = ERR_KEYSTORE_NOT_LOGIN;
             break;
         }
@@ -279,7 +279,7 @@ void SetCurrentAccountEntropyLen(uint8_t entropyLen)
 }
 
 /// @brief Get exist account number.
-/// @param[out] accountNum 1~3
+/// @param[out] accountNum 1~6
 /// @return err code.
 int32_t GetExistAccountNum(uint8_t *accountNum)
 {
@@ -291,7 +291,7 @@ int32_t GetExistAccountNum(uint8_t *accountNum)
     return SUCCESS_CODE;
 #endif
 
-    for (uint8_t i = 0; i < 3; i++) {
+    for (uint8_t i = 0; i < 6; i++) {
         ret = SE_HmacEncryptRead(data, i * PAGE_NUM_PER_ACCOUNT + PAGE_INDEX_IV);
         CHECK_ERRCODE_BREAK("read iv", ret);
         if (CheckEntropy(data, 32)) {
@@ -319,7 +319,7 @@ void LogoutCurrentAccount(void)
 int32_t GetAccountInfo(uint8_t accountIndex, AccountInfo_t *pInfo)
 {
     int32_t ret;
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
     ret = SE_HmacEncryptRead((uint8_t *)pInfo, accountIndex * PAGE_NUM_PER_ACCOUNT + PAGE_INDEX_PARAM);
     return ret;
 }
@@ -470,7 +470,7 @@ int32_t SaveCurrentAccountInfo(void)
     int32_t ret;
 
     accountIndex = GetCurrentAccountIndex();
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
     memcpy(pAccountInfo, &g_currentAccountInfo, sizeof(AccountInfo_t));
     ret = SE_HmacEncryptWrite(param, accountIndex * PAGE_NUM_PER_ACCOUNT + PAGE_INDEX_PARAM);
     return ret;
@@ -484,7 +484,7 @@ int32_t GetBlankAccountIndex(uint8_t *accountIndex)
     int32_t ret;
     uint8_t data[32] = {0};
 
-    for (uint8_t i = 0; i < 3; i++) {
+    for (uint8_t i = 0; i < 6; i++) {
         CLEAR_ARRAY(data);
 #ifndef COMPILE_SIMULATOR
         ret = SE_HmacEncryptRead(data, i * PAGE_NUM_PER_ACCOUNT + PAGE_INDEX_IV);
@@ -496,7 +496,7 @@ int32_t GetBlankAccountIndex(uint8_t *accountIndex)
             *accountIndex = i;
             break;
         }
-        if (i == 2) {
+        if (i == 5) {
             *accountIndex = 255;
         }
     }
@@ -506,14 +506,14 @@ int32_t GetBlankAccountIndex(uint8_t *accountIndex)
 }
 
 /// @brief Destroy the specified account.
-/// @param[in] accountIndex Account index, 0~2.
+/// @param[in] accountIndex Account index, 0~5.
 /// @return err code.
 int32_t DestroyAccount(uint8_t accountIndex)
 {
     int32_t ret;
     uint8_t data[32] = {0};
 
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
     for (uint8_t i = 0; i < PAGE_NUM_PER_ACCOUNT; i++) {
         printf("erase index=%d\n", i);
         ret = SE_HmacEncryptWrite(data, accountIndex * PAGE_NUM_PER_ACCOUNT + i);
@@ -535,7 +535,7 @@ void AccountsDataCheck(void)
     int32_t ret;
     uint8_t data[32], accountIndex, validCount, i;
 
-    for (accountIndex = 0; accountIndex < 3; accountIndex++) {
+    for (accountIndex = 0; accountIndex < 6; accountIndex++) {
         validCount = 0;
         ret = SE_HmacEncryptRead(data, accountIndex * PAGE_NUM_PER_ACCOUNT + PAGE_INDEX_IV);
         CHECK_ERRCODE_BREAK("read iv", ret);
@@ -562,7 +562,7 @@ void AccountsDataCheck(void)
 #ifdef WEB3_VERSION
 int32_t CreateNewTonAccount(uint8_t accountIndex, const char *mnemonic, const char *password)
 {
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
     DestroyAccount(accountIndex);
     CLEAR_OBJECT(g_currentAccountInfo);
     g_currentAccountIndex = accountIndex;
@@ -584,7 +584,7 @@ int32_t CreateNewTonAccount(uint8_t accountIndex, const char *mnemonic, const ch
 #ifdef CYPHERPUNK_VERSION
 static void SetZcashUFVK(uint8_t accountIndex, const char* ufvk, const uint8_t* seedFingerprint)
 {
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
     g_zcashUFVKcache.accountIndex = accountIndex;
     ClearZcashUFVK();
     strcpy_s(g_zcashUFVKcache.ufvkCache, ZCASH_UFVK_MAX_LEN, ufvk);
@@ -601,7 +601,7 @@ static void ClearZcashUFVK()
 
 int32_t GetZcashUFVK(uint8_t accountIndex, char* outUFVK, uint8_t* outSFP)
 {
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
     if (g_zcashUFVKcache.accountIndex == accountIndex) {
         strcpy_s(outUFVK, ZCASH_UFVK_MAX_LEN, g_zcashUFVKcache.ufvkCache);
         memcpy_s(outSFP, 32, g_zcashUFVKcache.seedFingerprint, 32);
@@ -612,7 +612,7 @@ int32_t GetZcashUFVK(uint8_t accountIndex, char* outUFVK, uint8_t* outSFP)
 
 int32_t CalculateZcashUFVK(uint8_t accountIndex, const char* password)
 {
-    ASSERT(accountIndex <= 2);
+    ASSERT(accountIndex <= 5);
 
     if (GetMnemonicType() == MNEMONIC_TYPE_SLIP39 || GetMnemonicType() == MNEMONIC_TYPE_TON) {
         return SUCCESS_CODE;
